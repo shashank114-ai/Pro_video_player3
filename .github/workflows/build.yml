@@ -1,0 +1,53 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Unzip project
+        run: unzip -q pro_video_player.zip
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter 3.24.0
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.0'
+          channel: stable
+          cache: true
+
+      - name: Generate Android platform files
+        working-directory: pro_video_player
+        run: flutter create . --platforms=android --project-name pro_video_player --org com.provideo
+
+      - name: Patch Android manifest and activity
+        working-directory: pro_video_player
+        run: python3 tool/patch_android.py
+
+      - name: Get dependencies
+        working-directory: pro_video_player
+        run: flutter pub get
+
+      - name: Build release APK
+        working-directory: pro_video_player
+        run: flutter build apk --release --no-shrink
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release-apk
+          path: pro_video_player/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
