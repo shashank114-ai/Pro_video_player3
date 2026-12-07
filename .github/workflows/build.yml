@@ -45,7 +45,24 @@ jobs:
           echo "" >> android/gradle.properties
           echo "kotlin.jvm.target.validation.mode=warning" >> android/gradle.properties
           echo "org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g" >> android/gradle.properties
-          cat android/gradle.properties
+
+      - name: Force compileSdk 36 for all plugins
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/force-compile-sdk.gradle <<'EOF'
+          allprojects {
+              afterEvaluate { p ->
+                  if (p.name != 'app' && p.hasProperty('android')) {
+                      try {
+                          p.android.compileSdk = 36
+                      } catch (Throwable t) {
+                          println "compileSdk override skipped for ${p.name}: ${t.message}"
+                      }
+                  }
+              }
+          }
+          EOF
+          cat ~/.gradle/init.d/force-compile-sdk.gradle
 
       - name: Get dependencies
         working-directory: pro_video_player
