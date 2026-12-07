@@ -39,6 +39,14 @@ jobs:
         working-directory: pro_video_player
         run: python3 tool/patch_android.py
 
+      - name: Relax Kotlin/Java target check for older plugins
+        working-directory: pro_video_player
+        run: |
+          echo "" >> android/gradle.properties
+          echo "kotlin.jvm.target.validation.mode=warning" >> android/gradle.properties
+          echo "org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g" >> android/gradle.properties
+          cat android/gradle.properties
+
       - name: Get dependencies
         working-directory: pro_video_player
         run: flutter pub get
